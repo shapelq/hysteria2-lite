@@ -1,0 +1,9 @@
+# Copy to config.yaml and replace the example server, secret and certificate pin.
+server: 'server.example.org:443'
+auth: ''
+tls:
+  sni: 'server.example.org'
+  insecure: false
+  pinSHA256: 'REPLACE_WITH_CERTIFICATE_SHA256'
+socks5:
+  listen: '127.0.0.1:1080'

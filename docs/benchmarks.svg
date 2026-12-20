@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 426" width="920" height="426" font-family="system-ui,sans-serif" fill="#e6edf5">
+<title>ARMv7 local measurements: Go vs h2-lite v2 with UDP tuning</title>
+<rect width="920" height="426" rx="18" fill="#101b2b"/>
+<text x="32" y="43" font-size="22" font-weight="700">ARMv7  /  Local benchmarks</text>
+<text x="650" y="42" fill="#a2b5d3">● Go</text><text x="730" y="42" fill="#51e0bc">● v2 + UDP tuning</text>
+<text x="32" y="103" font-size="17">Process RSS ↓</text>
+<rect x="225" y="81" width="438.00" height="14" rx="3" fill="#a2b5d3" opacity=".4"/><rect x="225" y="81" width="344.14" height="14" rx="3" fill="#a2b5d3"/><text x="690" y="94" font-size="17" fill="#a2b5d3">12.1–15.4 MiB</text>
+<rect x="225" y="105" width="84.19" height="14" rx="3" fill="#51e0bc" opacity=".4"/><rect x="225" y="105" width="54.32" height="14" rx="3" fill="#51e0bc"/><text x="690" y="118" font-size="17" fill="#51e0bc">1.91–2.96 MiB</text>
+<text x="32" y="182" font-size="17">Available RAM ↑</text>
+<rect x="225" y="160" width="224.21" height="14" rx="3" fill="#a2b5d3" opacity=".4"/><rect x="225" y="160" width="169.46" height="14" rx="3" fill="#a2b5d3"/><text x="690" y="173" font-size="17" fill="#a2b5d3">6.5–8.6 MiB</text>
+<rect x="225" y="184" width="438.00" height="14" rx="3" fill="#51e0bc" opacity=".4"/><rect x="225" y="184" width="391.07" height="14" rx="3" fill="#51e0bc"/><text x="690" y="197" font-size="17" fill="#51e0bc">15–16.8 MiB</text>
+<text x="32" y="261" font-size="17">10 MB download ↑</text>
+<rect x="225" y="239" width="297.34" height="14" rx="3" fill="#a2b5d3" opacity=".4"/><rect x="225" y="239" width="240.16" height="14" rx="3" fill="#a2b5d3"/><text x="690" y="252" font-size="17" fill="#a2b5d3">2.1–2.6 MB/s</text>
+<rect x="225" y="263" width="438.00" height="14" rx="3" fill="#51e0bc" opacity=".4"/><rect x="225" y="263" width="438.00" height="14" rx="3" fill="#51e0bc"/><text x="690" y="276" font-size="17" fill="#51e0bc">3.83 MB/s</text>
+<text x="32" y="340" font-size="17">Google 204 ↓</text>
+<rect x="225" y="318" width="438.00" height="14" rx="3" fill="#a2b5d3" opacity=".4"/><rect x="225" y="318" width="438.00" height="14" rx="3" fill="#a2b5d3"/><text x="690" y="331" font-size="17" fill="#a2b5d3">1.764 s</text>
+<rect x="225" y="342" width="133.34" height="14" rx="3" fill="#51e0bc" opacity=".4"/><rect x="225" y="342" width="133.34" height="14" rx="3" fill="#51e0bc"/><text x="690" y="355" font-size="17" fill="#51e0bc">0.537 s</text>
+<text x="32" y="402" fill="#b3c4da" font-size="14">Each row has its own scale. Lighter segments show observed ranges.</text>
+</svg>
