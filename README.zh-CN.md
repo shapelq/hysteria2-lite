@@ -8,6 +8,18 @@
 
 这是独立的客户端源码。拨号、防火墙、策略路由、DNS 分流和进程管理由使用者的系统负责。构建脚本不会连接路由器或写入系统配置。
 
+## [一键安装与卸载 v2.1.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.1.0)
+
+适用于具备 musl 硬浮点加载器、libcrypto.so.1.1、curl 和 BusyBox 的 ARMv7 Linux 设备。以 root 身份按需执行其中一条。安装前校验 SHA-256 并试运行 `-h`，仅安装 `/usr/bin/h2-lite`。配置、服务和路由需自行设置。卸载前请先停止客户端，脚本只移除摘要匹配的程序，保留配置。
+
+```sh
+# 安装
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/install.sh && sh "$f")
+
+# 卸载
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/uninstall.sh && sh "$f")
+```
+
 ## 本地实测
 
 ![旧 Go 客户端与 h2-lite v2 加 UDP 调优的内存、吞吐和响应时间对比](docs/benchmarks.svg)

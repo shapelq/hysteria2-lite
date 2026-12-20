@@ -34,6 +34,7 @@ $CommonFlags = @(
     '-target', 'arm-linux-musleabihf',
     '-mcpu=cortex_a7',
     '-O2',
+    "-ffile-prefix-map=$Root=.",
     '-std=gnu11',
     '-ffunction-sections',
     '-fdata-sections',

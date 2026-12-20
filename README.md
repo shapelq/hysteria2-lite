@@ -6,6 +6,18 @@
 
 A Hysteria 2 client in C for memory-constrained ARMv7 Linux routers. A single-threaded epoll loop multiplexes connections over picoquic. The client supports SOCKS5 TCP, fixed TCP/UDP forwarding, TCP REDIRECT and UDP TPROXY. The host manages firewall rules, routing, DNS and service supervision.
 
+## [Install or remove v2.1.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.1.0)
+
+Run as root on ARMv7 Linux with the musl hard-float loader, libcrypto.so.1.1, curl and BusyBox. Choose one command. The installer verifies SHA-256 and runs `-h` before installing `/usr/bin/h2-lite`. It leaves configuration, services and routing to you. Stop the client before uninstalling. Only the matching binary is removed.
+
+```sh
+# Install
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/install.sh && sh "$f")
+
+# Uninstall
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/uninstall.sh && sh "$f")
+```
+
 ## Local benchmarks
 
 ![Local benchmarks](docs/benchmarks.svg)

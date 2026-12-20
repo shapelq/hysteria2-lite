@@ -44,6 +44,7 @@ $CFlags = @(
     '-target', 'arm-linux-musleabihf',
     '-mcpu=cortex_a7',
     '-O2',
+    "-ffile-prefix-map=$Root=.",
     '-std=gnu11',
     '-Wall', '-Wextra',
     '-Wno-unused-parameter',
@@ -79,6 +80,7 @@ $LinkArgs = @(
     '-target', 'arm-linux-musleabihf',
     '-mcpu=cortex_a7',
     '-O2',
+    "-ffile-prefix-map=$Root=.",
     '-Wl,--gc-sections',
     '-Wl,-s'
 ) + $Objs + @(

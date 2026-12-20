@@ -9,3 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o /tmp/test_proto
       - run: /tmp/test_proto
+      - run: sh tests/install.sh
