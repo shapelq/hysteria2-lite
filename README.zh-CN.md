@@ -1,6 +1,6 @@
 # hysteria2-lite
 
-[![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
@@ -43,7 +43,7 @@ zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_h
 ./test.exe
 ```
 
-[测试](tests/test_proto.c)覆盖可变长度整数、TCP 帧、UDP 分片重组、HTTP/3 认证响应及 Huffman 解码。[Linux 测试模板](docs/tests.yml.example) 尚未启用。
+[测试](tests/test_proto.c)覆盖可变长度整数、TCP 帧、UDP 分片重组、HTTP/3 认证响应及 Huffman 解码。[GitHub Actions](.github/workflows/tests.yml) 在推送和拉取请求时自动运行 Linux 协议测试。
 
 ## 配置和运行
 

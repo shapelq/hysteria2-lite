@@ -1,6 +1,6 @@
 # hysteria2-lite
 
-[![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
@@ -34,7 +34,7 @@ bash prepare.sh
 
 ## プロトコルテスト
 
-[Linux 用テンプレート](docs/tests.yml.example) と[テスト](tests/test_proto.c)。可変長整数、TCP フレーム、UDP 再構成、HTTP/3 認証応答、ハフマン復号を検証します。Windows でもオフラインで実行できます。
+[GitHub Actions](.github/workflows/tests.yml) はプッシュとプルリクエスト時に Linux で[テスト](tests/test_proto.c)を実行します。可変長整数、TCP フレーム、UDP 再構成、HTTP/3 認証応答、ハフマン復号を検証します。Windows でもオフラインで実行できます。
 
 ```powershell
 zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test.exe

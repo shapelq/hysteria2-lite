@@ -1,6 +1,6 @@
 # hysteria2-lite
 
-[![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
@@ -34,7 +34,7 @@ Copy only `out/h2-lite`. **Never deploy the placeholder library in `out/link-stu
 
 ## Protocol tests
 
-[Linux test template](docs/tests.yml.example) · [Test source](tests/test_proto.c). They cover variable-length integers, TCP framing, UDP reassembly, HTTP/3 authentication responses and Huffman decoding. Run offline with Zig on Windows:
+[GitHub Actions](.github/workflows/tests.yml) runs the [tests](tests/test_proto.c) on Linux for pushes and pull requests. They cover variable-length integers, TCP framing, UDP reassembly, HTTP/3 authentication responses and Huffman decoding. Run offline with Zig on Windows:
 
 ```powershell
 zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test.exe

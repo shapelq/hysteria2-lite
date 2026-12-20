@@ -1,6 +1,6 @@
 # hysteria2-lite
 
-[![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
@@ -34,7 +34,7 @@ Copia solo `out/h2-lite`. **Nunca instales la biblioteca provisional de `out/lin
 
 ## Pruebas de protocolo
 
-[Plantilla de Linux](docs/tests.yml.example) · [Pruebas](tests/test_proto.c). Cubren enteros de longitud variable, tramas TCP, reensamblado UDP, respuestas de autenticación HTTP/3 y decodificación Huffman. Para ejecutarlas sin conexión en Windows:
+[GitHub Actions](.github/workflows/tests.yml) ejecuta las [pruebas](tests/test_proto.c) en Linux con cada push y pull request. Cubren enteros de longitud variable, tramas TCP, reensamblado UDP, respuestas de autenticación HTTP/3 y decodificación Huffman. Para ejecutarlas sin conexión en Windows:
 
 ```powershell
 zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test.exe
