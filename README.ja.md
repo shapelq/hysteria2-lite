@@ -24,8 +24,7 @@
 | スレッド数 / GC | `17` / `4 GC / 10s` | **`1` / `0` GC** | STW 停止なし |
 | WAN RX 増幅率 | `1.24×`（最大 `2.4×`） | **`1.06–1.08×`** | ほぼ理論下限 |
 | 10 MB ダウンロード | `~2.1–2.6 MB/s` | **`3.83 MB/s`**（`30.6 Mbps`） | 高速・安定 |
-| `google.com/generate_204` | `1.764 s` | **`0.537 s`** | **3.3 倍高速** |
-| `gemini.google.com/app` | `8.474 s` | **`0.962 s`** | **8.8 倍高速** |
+| `Google 204` 応答 | `1.764 s` | **`0.537 s`** | **3.3 倍高速** |
 
 ![実機での測定結果](docs/benchmarks.svg)
 
@@ -35,7 +34,7 @@
 
 | アーキテクチャ | ファイル | サイズ | リンク方式 / 対象 |
 |---|---|---:|---|
-| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | 動的（`musl` + `libcrypto.so.1.1`、`musl 1.1` 互換層付き）— OpenWrt 21.02 / 22.03 / Nwrt |
+| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | 動的（`musl` + `libcrypto.so.1.1`、`musl 1.1` 互換層付き）— OpenWrt 21.02 / 22.03 |
 | **ARM64** (`aarch64`) | `h2-lite-linux-aarch64-musl-static` | `2.65 MiB` | **完全静的** `musl` + OpenSSL `3.5.10` |
 | **x86_64** (`amd64`) | `h2-lite-linux-x86_64-musl-static` | `3.79 MiB` | **完全静的** `musl` + OpenSSL `3.5.10` |
 | **MIPS32r2 LE** (`mipsel`) | `h2-lite-linux-mipsel-musl-static` | `3.57 MiB` | **完全静的** `musl` + OpenSSL `3.5.10`（ソフトフロート）— MT7621 ルーター向け |

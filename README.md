@@ -24,8 +24,7 @@ Measured on a dual-core ARMv7 OpenWrt router (`167 MiB` RAM, no swap, `PPPoE MTU
 | OS threads / GC | `17` threads / `4 GC / 10s` | **`1` thread / `0` GC** | No STW pauses |
 | WAN RX amplification | `1.24×` (burst `2.4×`) | **`1.06–1.08×`** | Near wire minimum |
 | 10 MB download | `~2.1–2.6 MB/s` | **`3.83 MB/s`** (`30.6 Mbps`) | Faster & smoother |
-| `google.com/generate_204` | `1.764 s` | **`0.537 s`** | **3.3× faster** |
-| `gemini.google.com/app` | `8.474 s` | **`0.962 s`** | **8.8× faster** |
+| `Google 204` latency | `1.764 s` | **`0.537 s`** | **3.3× faster** |
 
 ![Local benchmarks](docs/benchmarks.svg)
 
@@ -37,7 +36,7 @@ Measured on a dual-core ARMv7 OpenWrt router (`167 MiB` RAM, no swap, `PPPoE MTU
 
 | Architecture | File | Size | Linking & Compatibility |
 |---|---|---:|---|
-| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | Dynamic (`musl` + `libcrypto.so.1.1`), includes `musl 1.1` `time64` shim — OpenWrt 21.02 / 22.03 / Nwrt |
+| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | Dynamic (`musl` + `libcrypto.so.1.1`), includes `musl 1.1` `time64` shim — OpenWrt 21.02 / 22.03 |
 | **ARM64** (`aarch64`) | `h2-lite-linux-aarch64-musl-static` | `2.65 MiB` | **Static** `musl` + OpenSSL `3.5.10` — zero runtime dependencies |
 | **x86_64** (`amd64`) | `h2-lite-linux-x86_64-musl-static` | `3.79 MiB` | **Static** `musl` + OpenSSL `3.5.10` — zero runtime dependencies |
 | **MIPS32r2 LE** (`mipsel`) | `h2-lite-linux-mipsel-musl-static` | `3.57 MiB` | **Static** `musl` + OpenSSL `3.5.10` (soft-float) — MT7621 routers (K2P, CR660x, RM2100, Newifi D2) |

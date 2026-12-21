@@ -24,8 +24,7 @@
 | 线程数 / GC | `17` 线程 / 每 10 秒 `4` 次 GC | **`1` 线程 / `0` GC** | 无 STW 停顿 |
 | WAN RX 放大率 | `1.24×`（突发 `2.4×`） | **`1.06–1.08×`** | 接近协议理论下限 |
 | 10 MB 单流下载 | `~2.1–2.6 MB/s` | **`3.83 MB/s`**（`30.6 Mbps`） | 更快更稳 |
-| `google.com/generate_204` | `1.764 s` | **`0.537 s`** | **快 3.3 倍** |
-| `gemini.google.com/app` | `8.474 s` | **`0.962 s`** | **快 8.8 倍** |
+| `Google 204` 延迟 | `1.764 s` | **`0.537 s`** | **快 3.3 倍** |
 
 ![本地实测对比](docs/benchmarks.svg)
 
@@ -37,7 +36,7 @@
 
 | 架构 | 文件名 | 大小 | 链接方式与适用设备 |
 |---|---|---:|---|
-| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | 动态链接（`musl` + `libcrypto.so.1.1`），含 `musl 1.1` `time64` 兼容层 —— OpenWrt 21.02 / 22.03 / Nwrt |
+| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | 动态链接（`musl` + `libcrypto.so.1.1`），含 `musl 1.1` `time64` 兼容层 —— OpenWrt 21.02 / 22.03 |
 | **ARM64** (`aarch64`) | `h2-lite-linux-aarch64-musl-static` | `2.65 MiB` | **全静态** `musl` + OpenSSL `3.5.10`，零运行库依赖 |
 | **x86_64** (`amd64`) | `h2-lite-linux-x86_64-musl-static` | `3.79 MiB` | **全静态** `musl` + OpenSSL `3.5.10`，零运行库依赖 |
 | **MIPS32r2 小端** (`mipsel`) | `h2-lite-linux-mipsel-musl-static` | `3.57 MiB` | **全静态** `musl` + OpenSSL `3.5.10`（软浮点）—— MT7621 路由（K2P / CR660x / RM2100 / Newifi D2 等） |
