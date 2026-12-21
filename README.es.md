@@ -16,17 +16,9 @@ Cliente **Hysteria 2 minimalista en C puro** (`picoquic` + `picotls` + OpenSSL `
 
 Medido en un router ARMv7 de doble núcleo (`167 MiB` RAM, sin swap, PPPoE MTU `1492`) desde un cliente Windows Wi-Fi 6:
 
-| Métrica | Cliente Go anterior | `h2-lite` (C) | Mejora |
-|---|---:|---:|---:|
-| Tamaño del binario (ARMv7) | `18.35 MB` | **`429 KiB`** (`439 KB`) | **42× más pequeño** |
-| Memoria residente (`VmRSS`) | `12.1–15.4 MiB` | **`1.91–3.07 MiB`** (`RssAnon ~0.68 MiB`) | **4–6× menor** |
-| Memoria pico (`VmHWM`) | `20.1 MiB` | **`2.96–3.91 MiB`** | **~6× menor** |
-| Hilos OS / GC | `17` / `4 GC / 10s` | **`1` / `0` GC** | Sin pausas STW |
-| Amplificación WAN RX | `1.24×` (pico `2.4×`) | **`1.06–1.08×`** | Casi mínimo teórico |
-| Descarga de 10 MB | `~2.1–2.6 MB/s` | **`3.83 MB/s`** (`30.6 Mbps`) | Más rápido y estable |
-| Latencia `Google 204` | `1.764 s` | **`0.537 s`** | **3.3× más rápido** |
-
 ![Mediciones locales](docs/benchmarks.svg)
+
+*Binario de `429 KiB` (**42× más pequeño** que Go `18.35 MB`), `1` hilo / `0` GC (vs `17` / `4 GC / 10s`), amplificación WAN RX `1.06–1.08×` (vs `1.24×`, pico `2.4×`).*
 
 ---
 

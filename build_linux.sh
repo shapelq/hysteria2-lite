@@ -4,7 +4,7 @@
 #
 # Linking strategy:
 #   - armv7:   dynamic libcrypto.so.1.1 + musl11_time64_compat.c (matches v2.1.0, ~440 KiB,
-#              compatible with OpenWrt 21.02/22.03/Nwrt arm-linux-musleabihf cortex_a7)
+#              compatible with OpenWrt 21.02/22.03 arm-linux-musleabihf cortex_a7)
 #   - aarch64: fully static musl + minimal OpenSSL 3.5.10 libcrypto.a
 #   - x86_64:  fully static musl + minimal OpenSSL 3.5.10 libcrypto.a
 #   - mipsel:  fully static musl + minimal OpenSSL 3.5.10 libcrypto.a (mips32r2 soft-float)

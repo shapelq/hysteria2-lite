@@ -196,7 +196,7 @@ jobs:
 
           | Binary | Target | Linking | Notes |
           | --- | --- | --- | --- |
-          | \`h2-lite-linux-armv7-musleabihf\` | ARMv7 Cortex-A7 (little-endian, hard-float) | Dynamic (\`/lib/ld-musl-armhf.so.1\`, \`libcrypto.so.1.1\`) | Compact build matching v2.1.0 for OpenWrt 21.02/22.03/Nwrt |
+          | \`h2-lite-linux-armv7-musleabihf\` | ARMv7 Cortex-A7 (little-endian, hard-float) | Dynamic (\`/lib/ld-musl-armhf.so.1\`, \`libcrypto.so.1.1\`) | Compact build matching v2.1.0 for OpenWrt 21.02/22.03 |
           | \`h2-lite-linux-aarch64-musl-static\` | ARM64 / AArch64 | Fully static (musl + OpenSSL 3.5.10) | Self-contained, works across OpenWrt 21.02–24.10+ & standard Linux |
           | \`h2-lite-linux-x86_64-musl-static\` | x86_64 / AMD64 | Fully static (musl + OpenSSL 3.5.10) | Self-contained, soft-PC / VM / server Linux |
           | \`h2-lite-linux-mipsel-musl-static\` | MIPS32r2 little-endian soft-float (O32) | Fully static (musl + OpenSSL 3.5.10) | Self-contained for MT7621 OpenWrt routers (K2P, CR660x, RM2100, Newifi D2, etc.) |

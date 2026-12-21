@@ -16,19 +16,9 @@ A minimal, single-threaded **Hysteria 2 client in pure C** built on `picoquic` +
 
 Measured on a dual-core ARMv7 OpenWrt router (`167 MiB` RAM, no swap, `PPPoE MTU 1492`), requests from a Windows Wi-Fi 6 client:
 
-| Metric | Previous Go client | `h2-lite` (C) | Improvement |
-|---|---:|---:|---:|
-| Binary size (ARMv7) | `18.35 MB` | **`429 KiB`** (`439 KB`) | **42× smaller** |
-| Resident RAM (`VmRSS`) | `12.1–15.4 MiB` | **`1.91–3.07 MiB`** (`RssAnon ~0.68 MiB`) | **4–6× lower** |
-| Peak RAM (`VmHWM`) | `20.1 MiB` | **`2.96–3.91 MiB`** | **~6× lower** |
-| OS threads / GC | `17` threads / `4 GC / 10s` | **`1` thread / `0` GC** | No STW pauses |
-| WAN RX amplification | `1.24×` (burst `2.4×`) | **`1.06–1.08×`** | Near wire minimum |
-| 10 MB download | `~2.1–2.6 MB/s` | **`3.83 MB/s`** (`30.6 Mbps`) | Faster & smoother |
-| `Google 204` latency | `1.764 s` | **`0.537 s`** | **3.3× faster** |
-
 ![Local benchmarks](docs/benchmarks.svg)
 
-*Benchmarks recorded Dec 19, 2026 (v2 + UDP tuning vs previous Go build). A 42-hour soak on v2.1 recorded zero new OOM kills and `+0` `Udp RcvbufErrors` across >8.3M datagrams.*
+*`429 KiB` binary (**42× smaller** than `18.35 MB` Go), `1` thread / `0` GC (vs `17` threads / `4 GC / 10s`), `1.06–1.08×` WAN RX amplification (vs `1.24×`, burst `2.4×`). A 42-hour soak on v2.1 recorded zero new OOM kills and `+0` `Udp RcvbufErrors` across >8.3M datagrams.*
 
 ---
 
