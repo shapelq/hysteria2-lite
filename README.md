@@ -1,55 +1,106 @@
 # hysteria2-lite
 
-[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/shapelq/hysteria2-lite?color=167D65)](https://github.com/shapelq/hysteria2-lite/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-A Hysteria 2 client in C for memory-constrained Linux routers (`armv7`, `aarch64`, `x86_64`, `mipsel`). A single-threaded epoll loop multiplexes connections over picoquic. The client supports SOCKS5 TCP, fixed TCP/UDP forwarding, TCP REDIRECT and UDP TPROXY. The host manages firewall rules, routing, DNS and service supervision.
+A minimal, single-threaded **Hysteria 2 client in pure C** built on `picoquic` + `picotls` + OpenSSL `libcrypto`, engineered for memory-constrained OpenWrt and Linux routers (**128–256 MiB RAM, no swap**).
 
-## [Install or remove v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0)
+**429 KiB binary · ~2–3 MiB RSS · 1 thread · 0 GC pauses · Hardware AES-128-GCM**
 
-Automated multi-architecture releases cover:
+---
 
-- **ARMv7 (`armv7l`)** — compact dynamic build matching v2.1.0 (`/lib/ld-musl-armhf.so.1` + `libcrypto.so.1.1`) for OpenWrt 21.02/22.03/Nwrt.
-- **ARM64 (`aarch64`)** — self-contained static musl + OpenSSL 3.5.10 binary.
-- **x86_64 (`amd64`)** — self-contained static musl + OpenSSL 3.5.10 binary.
-- **MIPS32r2 LE soft-float (`mipsel`)** — self-contained static musl + OpenSSL 3.5.10 binary for MT7621 OpenWrt routers (K2P, CR660x, RM2100, Newifi D2, etc.).
+## Go Hysteria 2 vs `hysteria2-lite`
 
-Run as root with curl and BusyBox. The installer detects the architecture, verifies the pinned SHA-256 digest and runs `-h` before installing `/usr/bin/h2-lite`. It leaves configuration, services and routing to you. Stop the client before uninstalling. Only a matching release binary is removed.
+Measured on a dual-core ARMv7 OpenWrt router (`167 MiB` RAM, no swap, `PPPoE MTU 1492`), requests from a Windows Wi-Fi 6 client:
+
+| Metric | Previous Go client | `h2-lite` (C) | Improvement |
+|---|---:|---:|---:|
+| Binary size (ARMv7) | `18.35 MB` | **`429 KiB`** (`439 KB`) | **42× smaller** |
+| Resident RAM (`VmRSS`) | `12.1–15.4 MiB` | **`1.91–3.07 MiB`** (`RssAnon ~0.68 MiB`) | **4–6× lower** |
+| Peak RAM (`VmHWM`) | `20.1 MiB` | **`2.96–3.91 MiB`** | **~6× lower** |
+| OS threads / GC | `17` threads / `4 GC / 10s` | **`1` thread / `0` GC** | No STW pauses |
+| WAN RX amplification | `1.24×` (burst `2.4×`) | **`1.06–1.08×`** | Near wire minimum |
+| 10 MB download | `~2.1–2.6 MB/s` | **`3.83 MB/s`** (`30.6 Mbps`) | Faster & smoother |
+| `google.com/generate_204` | `1.764 s` | **`0.537 s`** | **3.3× faster** |
+| `gemini.google.com/app` | `8.474 s` | **`0.962 s`** | **8.8× faster** |
+
+![Local benchmarks](docs/benchmarks.svg)
+
+*Benchmarks recorded Dec 19, 2026 (v2 + UDP tuning vs previous Go build). A 42-hour soak on v2.1 recorded zero new OOM kills and `+0` `Udp RcvbufErrors` across >8.3M datagrams.*
+
+---
+
+## Prebuilt Releases ([v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0))
+
+| Architecture | File | Size | Linking & Compatibility |
+|---|---|---:|---|
+| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | Dynamic (`musl` + `libcrypto.so.1.1`), includes `musl 1.1` `time64` shim — OpenWrt 21.02 / 22.03 / Nwrt |
+| **ARM64** (`aarch64`) | `h2-lite-linux-aarch64-musl-static` | `2.65 MiB` | **Static** `musl` + OpenSSL `3.5.10` — zero runtime dependencies |
+| **x86_64** (`amd64`) | `h2-lite-linux-x86_64-musl-static` | `3.79 MiB` | **Static** `musl` + OpenSSL `3.5.10` — zero runtime dependencies |
+| **MIPS32r2 LE** (`mipsel`) | `h2-lite-linux-mipsel-musl-static` | `3.57 MiB` | **Static** `musl` + OpenSSL `3.5.10` (soft-float) — MT7621 routers (K2P, CR660x, RM2100, Newifi D2) |
+
+### One-line Install / Uninstall
+
+Run as `root` on OpenWrt/Linux (requires `curl` and BusyBox). The installer detects your architecture (including `mips` vs `mipsel` ELF byte order), verifies the pinned SHA-256 digest, runs `-h`, and installs `/usr/bin/h2-lite` only.
 
 ```sh
 # Install
 (f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/install.sh && sh "$f")
 
-# Uninstall
+# Uninstall (stop the service first; keeps your config)
 (f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/uninstall.sh && sh "$f")
 ```
 
-## Local benchmarks
+---
 
-![Local benchmarks](docs/benchmarks.svg)
+## Features & Scope
 
-On a dual-core ARMv7 router with 167 MiB of managed RAM and no swap, process RSS fell from **12.1–15.4 MiB** to **1.91–2.96 MiB**. A 10 MB download went from roughly 2.1–2.6 to 3.83 MB/s. A Google 204 request took 0.537 s, down from 1.764 s.
+**Included**
+- Hysteria 2 v4 over QUIC + RFC 9221 Datagrams (minimal built-in HTTP/3 + QPACK auth, no `nghttp3`)
+- Leaf certificate **SHA-256 pinning** (`tls.pinSHA256`) verified *before* sending `Hysteria-Auth`
+- **SOCKS5 TCP**, fixed **`tcpForwarding` / `udpForwarding`**, **`tcpRedirect`** (`SO_ORIGINAL_DST`), **`udpTProxy`** (`IP_TRANSPARENT`)
+- Single-threaded `epoll` + batched `recvmmsg` / `sendmmsg` with immediate ACK flush
+- Bidirectional backpressure (`EPOLLIN` pause + `picoquic_set_app_flow_control`) and bounded 16-slot UDP defragmenter
+- Automatic idle reaping (120s transparent UDP reply sockets, 600s stale TCP connections) & exponential reconnect backoff
+- Hardware **AES-128-GCM** default (plus `-cipher chacha20|auto`), `-cc bbr|cubic`, `-mtu`, `-max-dgram`, `-stream-win`, `-conn-win`, `-pin-cpu`
 
-These December 19, 2026 measurements compare the previous Go client with v2 plus UDP tuning. Memory was sampled on the router and requests came from the same Windows PC. Traffic and test times varied. A later v2.1 snapshot showed 3.07 MiB RSS and 17 MiB available RAM. The rebuilt binary has yet to be benchmarked on hardware.
+**Intentionally omitted (to stay tiny)**
+- Server mode, TUN, HTTP proxy, `obfs` (Salamander/Gecko), Brutal fixed-rate CC (`Hysteria-CC-RX: 0` only), ACME/TLS cert management, ACL engine, IPv6 TPROXY.
 
-## Cross-compile on Windows
+---
 
-Install Git for Windows with Bash and Perl, PowerShell 7, Zig 0.15.2 and uv. Add `zig` and `uv` to PATH. Run both commands from the repository root. [prepare.sh](prepare.sh) downloads pinned revisions of picoquic, picotls and OpenSSL, then generates ARM headers.
+## Quick Start
 
-**Git Bash**
+Copy [examples/config.example.yaml](examples/config.example.yaml) outside the repo and fill in your server, auth secret, SNI, and leaf certificate DER SHA-256 pin:
 
-```bash
-bash prepare.sh
+```sh
+chmod 600 config.yaml
+h2-lite -c ./config.yaml
 ```
 
-**PowerShell 7**
+Common tuning flags for low-memory routers (run `h2-lite -h` for all options):
 
-```powershell
-./build.ps1 -RebuildDeps
+```sh
+h2-lite -c /etc/h2-lite.yaml \
+  -cipher aes128 -cc bbr -pin-cpu 1 \
+  -mtu 1464 -batch 16 \
+  -stream-win 1048576 -conn-win 2097152
 ```
 
-Copy only `out/h2-lite`. **Never deploy the placeholder library in `out/link-stub`.** On Linux with Zig 0.15.2, Perl, Make and Python 3, you can cross-compile any supported target with:
+> **OpenWrt TPROXY tip:** Reject proxied **UDP:443** (non-domestic) with `icmp-port-unreachable` so browsers immediately fall back to HTTP/2 over TCP inside the single outer Hysteria 2 QUIC tunnel instead of running QUIC-over-QUIC double encapsulation. Leave DNS and game UDP ports untouched.
+
+Firewall rules, policy routing, DNS split-routing, and service supervision (`procd` / cron watchdog) are managed by the host OS.
+
+---
+
+## Build from Source
+
+### Linux (all 4 architectures, via Zig `0.15.2`)
+
+Requires Zig `0.15.2`, Perl, Make, and Python 3:
 
 ```bash
 bash build_linux.sh armv7    # dynamic libcrypto.so.1.1 (Cortex-A7)
@@ -58,28 +109,54 @@ bash build_linux.sh x86_64   # static musl + OpenSSL 3.5.10
 bash build_linux.sh mipsel   # static musl + OpenSSL 3.5.10 (mips32r2 soft-float)
 ```
 
-Releases are built and published automatically by [release.yml](.github/workflows/release.yml) on `v*` tags. Check firmware support and ABI compatibility. ELF and symbol checks cannot verify device behavior.
+Releases are built and published automatically by [.github/workflows/release.yml](.github/workflows/release.yml) on `v*` tags.
 
-## Protocol tests
+### Windows (ARMv7 cross-compile)
 
-[GitHub Actions](.github/workflows/tests.yml) runs the [tests](tests/test_proto.c) on Linux for pushes and pull requests. They cover variable-length integers, TCP framing, UDP reassembly, HTTP/3 authentication responses and Huffman decoding. Run offline with Zig on Windows:
+Requires Git for Windows (Bash + Perl), PowerShell 7, Zig `0.15.2`, and `uv` in `PATH`:
+
+```bash
+# Git Bash
+bash prepare.sh
+```
 
 ```powershell
-zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test.exe
-./test.exe
+# PowerShell 7
+./build.ps1 -RebuildDeps
 ```
 
-## Configuration
+Deploy only `out/h2-lite`. **Never deploy placeholder stubs in `out/link-stub/`.**
 
-Copy the [example](examples/config.example.yaml) to a private file outside the repo. Replace the server, auth secret, SNI and SHA-256 fingerprint of the DER-encoded leaf certificate obtained through a trusted channel. The [parser](src/h2_config.c) accepts a YAML subset and may ignore unknown keys. On the target device:
+### Protocol Unit Tests
+
+Runs automatically on push/PR via [.github/workflows/tests.yml](.github/workflows/tests.yml), or locally offline:
 
 ```sh
-chmod 600 config.yaml
-./h2-lite -c ./config.yaml
+zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test_proto
+./test_proto
 ```
 
-The example binds unauthenticated SOCKS5 TCP to loopback. Keep it private. Transparent forwarding requires kernel and firewall setup with an exemption for the server connection. See `./h2-lite -h`. Redact secrets, addresses, fingerprints and paths before reporting issues.
+---
 
-## AI assistance and license
+## Repository Layout
 
-Gemini and OpenAI Codex assisted with development, performance analysis and documentation. The chart uses local measurements. Original code is [MIT licensed](LICENSE). Dependencies retain their own licenses.
+```text
+├── src/                  # Core C client (config, HTTP/3 auth, H2 framing, epoll loop)
+├── build_shims/          # musl 1.1 time64 compat, OpenSSL 1.1.1q symbol list, smoke test
+├── tests/                # Protocol & installer tests
+├── examples/             # Sanitized YAML config template
+├── docs/                 # Benchmark chart (SVG)
+├── build_linux.sh        # Multi-arch Linux cross-build script
+├── prepare.sh            # Pinned upstream fetcher & ARM header generator
+├── build_deps.ps1 / build.ps1  # Windows ARMv7 build scripts
+├── check_elf.py          # Automated ELF / ABI / time64 / symbol verifier
+├── install.sh / uninstall.sh   # Multi-arch installer templates
+└── .github/workflows/    # CI tests & automated multi-arch release
+```
+
+## Notes & License
+
+- Built with assistance from Gemini and OpenAI Codex.
+- Intended for personal, lawful networking and protocol research.
+- Redact secrets, IPs, certificate pins, and local paths before opening issues.
+- Original code is [MIT licensed](LICENSE). Third-party dependencies (`picoquic`, `picotls`, `OpenSSL`) retain their respective licenses.

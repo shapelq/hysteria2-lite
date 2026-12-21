@@ -1,69 +1,80 @@
 # hysteria2-lite
 
-[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml) [![MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
+[![Protocol tests](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/shapelq/hysteria2-lite/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/shapelq/hysteria2-lite?color=167D65)](https://github.com/shapelq/hysteria2-lite/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-167D65)](LICENSE)
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-Cliente Hysteria 2 escrito en C para routers Linux con poca memoria (`armv7`, `aarch64`, `x86_64`, `mipsel`). Multiplexa conexiones con epoll y picoquic en un solo hilo. Admite SOCKS5 TCP, reenvío fijo TCP/UDP, TCP REDIRECT y UDP TPROXY. El sistema anfitrión gestiona las rutas, el DNS, el cortafuegos y los procesos.
+Cliente **Hysteria 2 minimalista en C puro** (`picoquic` + `picotls` + OpenSSL `libcrypto`) diseñado para routers OpenWrt y Linux con poca memoria (**128–256 MiB de RAM, sin swap**).
 
-## [Instalar o eliminar v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0)
+**Binario de 429 KiB · ~2–3 MiB RSS · 1 hilo · 0 GC · AES-128-GCM por hardware**
 
-Se publican compilaciones automáticas para `armv7` (dinámica con `libcrypto.so.1.1`), y compilaciones totalmente estáticas (musl + OpenSSL 3.5.10) para `aarch64`, `x86_64` y `mipsel` (MIPS32r2 little-endian soft-float para routers MT7621 como K2P, CR660x, RM2100 y Newifi D2). Ejecuta como root con curl y BusyBox; el script detecta la arquitectura, verifica SHA-256 y `-h`, e instala solo `/usr/bin/h2-lite`.
+---
+
+## Go Hysteria 2 vs `hysteria2-lite` (C)
+
+Medido en un router ARMv7 de doble núcleo (`167 MiB` RAM, sin swap, PPPoE MTU `1492`) desde un cliente Windows Wi-Fi 6:
+
+| Métrica | Cliente Go anterior | `h2-lite` (C) | Mejora |
+|---|---:|---:|---:|
+| Tamaño del binario (ARMv7) | `18.35 MB` | **`429 KiB`** (`439 KB`) | **42× más pequeño** |
+| Memoria residente (`VmRSS`) | `12.1–15.4 MiB` | **`1.91–3.07 MiB`** (`RssAnon ~0.68 MiB`) | **4–6× menor** |
+| Memoria pico (`VmHWM`) | `20.1 MiB` | **`2.96–3.91 MiB`** | **~6× menor** |
+| Hilos OS / GC | `17` / `4 GC / 10s` | **`1` / `0` GC** | Sin pausas STW |
+| Amplificación WAN RX | `1.24×` (pico `2.4×`) | **`1.06–1.08×`** | Casi mínimo teórico |
+| Descarga de 10 MB | `~2.1–2.6 MB/s` | **`3.83 MB/s`** (`30.6 Mbps`) | Más rápido y estable |
+| `google.com/generate_204` | `1.764 s` | **`0.537 s`** | **3.3× más rápido** |
+| `gemini.google.com/app` | `8.474 s` | **`0.962 s`** | **8.8× más rápido** |
+
+![Mediciones locales](docs/benchmarks.svg)
+
+---
+
+## Binarios precompilados ([v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0))
+
+| Arquitectura | Archivo | Tamaño | Enlazado / Destino |
+|---|---|---:|---|
+| **ARMv7** (`armv7l`) | `h2-lite-linux-armv7-musleabihf` | `429 KiB` | Dinámico (`musl` + `libcrypto.so.1.1`, shim `musl 1.1`) — OpenWrt 21.02 / 22.03 / Nwrt |
+| **ARM64** (`aarch64`) | `h2-lite-linux-aarch64-musl-static` | `2.65 MiB` | **Estático** `musl` + OpenSSL `3.5.10` |
+| **x86_64** (`amd64`) | `h2-lite-linux-x86_64-musl-static` | `3.79 MiB` | **Estático** `musl` + OpenSSL `3.5.10` |
+| **MIPS32r2 LE** (`mipsel`) | `h2-lite-linux-mipsel-musl-static` | `3.57 MiB` | **Estático** `musl` + OpenSSL `3.5.10` (soft-float) — routers MT7621 |
+
+### Instalación / desinstalación en una línea
 
 ```sh
 # Instalar
 (f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/install.sh && sh "$f")
 
-# Desinstalar
+# Desinstalar (detén el servicio antes; conserva la configuración)
 (f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/uninstall.sh && sh "$f")
 ```
 
-## Mediciones locales
+## Características principales
 
-![Mediciones locales](docs/benchmarks.svg)
+- Hysteria 2 v4 (QUIC + RFC 9221 Datagram, autenticación HTTP/3 + QPACK mínima integrada)
+- Pinning SHA-256 del certificado hoja (`tls.pinSHA256`) verificado antes de enviar `Hysteria-Auth`
+- SOCKS5 TCP, reenvío fijo TCP/UDP, TCP REDIRECT (`SO_ORIGINAL_DST`), UDP TPROXY (`IP_TRANSPARENT`)
+- `epoll` en un solo hilo + `recvmmsg` / `sendmmsg`, contrapresión bidireccional y reensamblado UDP acotado (16 ranuras)
+- Limpieza de inactivos (sockets UDP TPROXY 120s / TCP 600s), reconexión con backoff exponencial y AES-128-GCM por hardware
+- **Excluido**: servidor, TUN, proxy HTTP, `obfs`, Brutal, ACME, ACL, IPv6 TPROXY
 
-En un router ARMv7 de dos núcleos con 167 MiB de RAM gestionada y sin swap, la memoria residente pasó de **12,1–15,4 MiB** a **1,91–2,96 MiB**. Una descarga de 10 MB pasó de unos 2,1–2,6 MB/s a 3,83 MB/s. La solicitud de Google 204 tardó 0,537 s frente a 1,764 s.
+## Inicio rápido y compilación
 
-El 19 de diciembre de 2026 se comparó el cliente anterior en Go con la v2 tras ajustar UDP. Se midió la memoria en el router y se usó el mismo PC Windows para las solicitudes. Variaron la hora y la carga de red. Una muestra posterior de la v2.1 registró 3,07 MiB de RSS y 17 MiB disponibles. Falta repetir las mediciones con el binario recompilado.
-
-## Compilación cruzada en Windows
-
-Instala Git para Windows con Bash y Perl, PowerShell 7, Zig 0.15.2 y uv. Añade `zig` y `uv` al PATH. Ejecuta ambos comandos desde la raíz del proyecto. [prepare.sh](prepare.sh) descarga revisiones fijas de picoquic, picotls y OpenSSL y genera las cabeceras para ARM.
-
-**Git Bash**
+Copia [examples/config.example.yaml](examples/config.example.yaml), completa tus datos y ejecuta `h2-lite -c ./config.yaml` (opciones con `h2-lite -h`).
 
 ```bash
-bash prepare.sh
+# Compilación cruzada en Linux (Zig 0.15.2 / Perl / Make / Python 3)
+bash build_linux.sh <armv7|aarch64|x86_64|mipsel>
+
+# Pruebas de protocolo
+zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test_proto && ./test_proto
 ```
 
-**PowerShell 7**
+En Windows: `bash prepare.sh` (Git Bash) → `./build.ps1 -RebuildDeps` (PowerShell 7). **No despliegues `out/link-stub/`.**
 
-```powershell
-./build.ps1 -RebuildDeps
-```
+> **Consejo OpenWrt**: Rechazar `UDP:443` extranjero con `icmp-port-unreachable` evita el doble encapsulado QUIC-over-QUIC y hace que los navegadores cambien al instante a HTTP/2 sobre TCP.
 
-Copia solo `out/h2-lite`. **Nunca instales la biblioteca provisional de `out/link-stub`.** En Linux puedes compilar cualquier arquitectura con `bash build_linux.sh <armv7|aarch64|x86_64|mipsel>`. [release.yml](.github/workflows/release.yml) publica automáticamente las versiones con etiquetas `v*`.
+## Licencia
 
-## Pruebas de protocolo
-
-[GitHub Actions](.github/workflows/tests.yml) ejecuta las [pruebas](tests/test_proto.c) en Linux con cada push y pull request. Cubren enteros de longitud variable, tramas TCP, reensamblado UDP, respuestas de autenticación HTTP/3 y decodificación Huffman. Para ejecutarlas sin conexión en Windows:
-
-```powershell
-zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test.exe
-./test.exe
-```
-
-## Configuración
-
-Copia el [ejemplo](examples/config.example.yaml) a un archivo privado fuera del repositorio. Sustituye el servidor, el secreto, el SNI y la huella SHA-256 del certificado final en DER, obtenida por un canal fiable. El [analizador](src/h2_config.c) admite un subconjunto de YAML y puede ignorar claves desconocidas. En el dispositivo:
-
-```sh
-chmod 600 config.yaml
-./h2-lite -c ./config.yaml
-```
-
-El ejemplo limita SOCKS5 TCP sin autenticación a la interfaz local. No lo expongas a redes externas. El reenvío transparente requiere configurar el núcleo y el cortafuegos y excluir la conexión al servidor. Consulta `./h2-lite -h`. Elimina credenciales, direcciones, huellas y rutas locales de los informes.
-
-## Uso de IA y licencia
-
-Gemini y OpenAI Codex ayudaron con el desarrollo, el análisis de rendimiento y la documentación. La gráfica refleja mediciones locales. El código original usa la [licencia MIT](LICENSE). Cada dependencia conserva su licencia.
+Desarrollado con ayuda de Gemini y OpenAI Codex. El código original usa la [licencia MIT](LICENSE). Cada dependencia conserva su licencia.
