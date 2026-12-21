@@ -56,13 +56,13 @@
 
 ```bash
 # Linux クロスビルド（Zig 0.15.2 / Perl / Make / Python 3）
-bash build_linux.sh <armv7|aarch64|x86_64|mipsel>
+bash scripts/build_linux.sh <armv7|aarch64|x86_64|mipsel>
 
 # プロトコル単体テスト
 zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test_proto && ./test_proto
 ```
 
-Windows では `bash prepare.sh`（Git Bash）→ `./build.ps1 -RebuildDeps`（PowerShell 7）で ARMv7 をビルドできます。**`out/link-stub/` は配備しないでください。**
+Windows では `bash scripts/prepare.sh`（Git Bash）→ `./scripts/build.ps1 -RebuildDeps`（PowerShell 7）で ARMv7 をビルドできます。**`out/link-stub/` は配備しないでください。**
 
 > **OpenWrt ヒント**: 転送対象の海外 `UDP:443` に `REJECT icmp-port-unreachable` を返すと、ブラウザが即座に単層 HTTP/2 over TCP へフォールバックし、QUIC-over-QUIC の二重カプセル化を回避できます。
 

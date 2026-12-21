@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Zig = (Get-Command zig -CommandType Application -ErrorAction Stop).Source
 $Uv = (Get-Command uv -CommandType Application -ErrorAction Stop).Source
 if (-not (Test-Path $Zig)) { throw "Zig compiler not found at $Zig" }
@@ -25,7 +25,7 @@ $LibMuslCompat = Join-Path $LibDir 'libmusl11-compat.a'
 $StubSo = Join-Path $StubDir 'libcrypto.so'
 
 if ($RebuildDeps -or -not (Test-Path $LibPicoquic) -or -not (Test-Path $LibPicotlsOssl) -or -not (Test-Path $LibPicotlsCore) -or -not (Test-Path $LibMuslCompat) -or -not (Test-Path $StubSo)) {
-    & (Join-Path $Root 'build_deps.ps1') -Clean:$RebuildDeps
+    & (Join-Path $Root 'scripts\build_deps.ps1') -Clean:$RebuildDeps
 }
 
 if ($Clean -and (Test-Path $AppObjDir)) {
@@ -103,5 +103,5 @@ if ($LASTEXITCODE -ne 0) {
 $ExeSize = (Get-Item $OutExe).Length
 Write-Host "[OK] $OutExe ($ExeSize bytes)"
 
-& $Uv run --no-project python (Join-Path $Root 'check_elf.py') $OutExe (Join-Path $Root 'build_shims/libcrypto_1_1_syms.txt')
+& $Uv run --no-project python (Join-Path $Root 'scripts\check_elf.py') $OutExe (Join-Path $Root 'build_shims/libcrypto_1_1_syms.txt')
 if ($LASTEXITCODE -ne 0) { throw "ELF ABI audit failed" }

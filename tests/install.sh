@@ -17,7 +17,7 @@ for name in install uninstall; do
         -e "s/^sha_aarch64=.*/sha_aarch64=$hash/" \
         -e "s/^sha_x86_64=.*/sha_x86_64=$hash/" \
         -e "s/^sha_mipsel=.*/sha_mipsel=$hash/" \
-        "$name.sh" > "$root/$name"
+        "scripts/$name.sh" > "$root/$name"
 done
 
 run() (

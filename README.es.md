@@ -56,13 +56,13 @@ Copia [examples/config.example.yaml](examples/config.example.yaml), completa tus
 
 ```bash
 # Compilación cruzada en Linux (Zig 0.15.2 / Perl / Make / Python 3)
-bash build_linux.sh <armv7|aarch64|x86_64|mipsel>
+bash scripts/build_linux.sh <armv7|aarch64|x86_64|mipsel>
 
 # Pruebas de protocolo
 zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o test_proto && ./test_proto
 ```
 
-En Windows: `bash prepare.sh` (Git Bash) → `./build.ps1 -RebuildDeps` (PowerShell 7). **No despliegues `out/link-stub/`.**
+En Windows: `bash scripts/prepare.sh` (Git Bash) → `./scripts/build.ps1 -RebuildDeps` (PowerShell 7). **No despliegues `out/link-stub/`.**
 
 > **Consejo OpenWrt**: Rechazar `UDP:443` extranjero con `icmp-port-unreachable` evita el doble encapsulado QUIC-over-QUIC y hace que los navegadores cambien al instante a HTTP/2 sobre TCP.
 

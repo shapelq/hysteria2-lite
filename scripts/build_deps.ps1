@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Zig = (Get-Command zig -CommandType Application -ErrorAction Stop).Source
 if (-not (Test-Path $Zig)) {
     throw "Zig compiler not found at $Zig"

@@ -92,10 +92,10 @@ h2-lite -c /etc/h2-lite.yaml \
 依赖 Zig `0.15.2`、Perl、Make 与 Python 3：
 
 ```bash
-bash build_linux.sh armv7    # 动态链接 libcrypto.so.1.1（Cortex-A7）
-bash build_linux.sh aarch64  # 静态链接 musl + OpenSSL 3.5.10
-bash build_linux.sh x86_64   # 静态链接 musl + OpenSSL 3.5.10
-bash build_linux.sh mipsel   # 静态链接 musl + OpenSSL 3.5.10（mips32r2 软浮点）
+bash scripts/build_linux.sh armv7    # 动态链接 libcrypto.so.1.1（Cortex-A7）
+bash scripts/build_linux.sh aarch64  # 静态链接 musl + OpenSSL 3.5.10
+bash scripts/build_linux.sh x86_64   # 静态链接 musl + OpenSSL 3.5.10
+bash scripts/build_linux.sh mipsel   # 静态链接 musl + OpenSSL 3.5.10（mips32r2 软浮点）
 ```
 
 推送 `v*` 标签后，[.github/workflows/release.yml](.github/workflows/release.yml) 会自动构建并发布 4 架构包及 `SHA256SUMS.txt`。
@@ -106,12 +106,12 @@ bash build_linux.sh mipsel   # 静态链接 musl + OpenSSL 3.5.10（mips32r2 软
 
 ```bash
 # Git Bash
-bash prepare.sh
+bash scripts/prepare.sh
 ```
 
 ```powershell
 # PowerShell 7
-./build.ps1 -RebuildDeps
+./scripts/build.ps1 -RebuildDeps
 ```
 
 仅拷贝 `out/h2-lite`，**切勿部署 `out/link-stub/` 中的链接占位库**。
@@ -130,18 +130,20 @@ zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_h
 ## 仓库结构
 
 ```text
-├── src/                        # 核心 C 源码（配置、HTTP/3 认证、H2 帧、epoll 主循环）
-├── build_shims/                # musl 1.1 time64 兼容层、OpenSSL 1.1.1q 符号表与冒烟程序
-├── tests/                      # 协议与安装脚本测试
-├── examples/                   # 已脱敏的配置示例
-├── docs/                       # 性能对比图表（SVG）
-├── build_linux.sh              # 多架构 Linux 交叉编译脚本
-├── prepare.sh                  # 拉取固定上游依赖并生成 ARM 头文件
-├── build_deps.ps1 / build.ps1  # Windows ARMv7 构建脚本
-├── check_elf.py                # ELF / ABI / time64 / 符号自动校验
-├── install.sh / uninstall.sh   # 多架构安装/卸载模板
-└── .github/workflows/          # 自动测试与多架构 Release 发布
+├── src/                  # 核心 C 源码（配置、HTTP/3 认证、H2 帧、epoll 主循环）
+├── scripts/              # 多架构构建、ELF 校验与一键安装/卸载脚本
+├── build_shims/          # musl 1.1 time64 兼容层、OpenSSL 1.1.1q 符号表与冒烟程序
+├── tests/                # 协议与安装脚本测试
+├── examples/             # 已脱敏的配置示例
+├── docs/                 # 性能对比图表（SVG）
+└── .github/workflows/    # 自动测试与多架构 Release 发布
 ```
+
+## 常见问题（FAQ）
+
+- **为什么用纯 C 重写而不是继续用 Go？** 在 128–256 MiB 无 Swap 的老路由上，Go 运行时和 GC 常驻 12–20 MiB；`hysteria2-lite` 仅 ~2–3 MiB、单线程、0 GC，彻底告别 OOM。
+- **支持 MT7621 / `mipsel` 路由器（K2P / CR660x / RM2100 / Newifi D2）吗？** 支持！直接使用全静态软浮点 `h2-lite-linux-mipsel-musl-static`，或运行 `install.sh` 自动识别安装。
+- **OpenWrt 23.05 / 24.10 能用吗？** `aarch64`、`x86_64`、`mipsel` 均为全静态 `musl` + OpenSSL `3.5.10`，兼容 OpenWrt 21.02–24.10+；`armv7` 当前为依赖 `libcrypto.so.1.1` 的 429 KiB 精简动态包（OpenWrt 21.02 / 22.03）。
 
 ## 说明与许可
 

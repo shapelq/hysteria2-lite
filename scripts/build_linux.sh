@@ -16,7 +16,7 @@ if [[ -z "$ARCH" ]]; then
     exit 2
 fi
 
-ROOT="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 THIRD_PARTY="$ROOT/third_party"
 SHIMS_DIR="$ROOT/build_shims"
 OUT_ROOT="$ROOT/out/$ARCH"
@@ -346,10 +346,10 @@ echo "[OK] $OUT_BIN ($(stat -c%s "$OUT_BIN") bytes)"
 
 # 8. ELF ABI verification
 if [[ "$LINK_MODE" == "dynamic" ]]; then
-    python3 "$ROOT/check_elf.py" "$OUT_BIN" \
+    python3 "$ROOT/scripts/check_elf.py" "$OUT_BIN" \
         --expect-arch "$ARCH" --expect-link dynamic \
         --syms "$SHIMS_DIR/libcrypto_1_1_syms.txt"
 else
-    python3 "$ROOT/check_elf.py" "$OUT_BIN" \
+    python3 "$ROOT/scripts/check_elf.py" "$OUT_BIN" \
         --expect-arch "$ARCH" --expect-link static
 fi

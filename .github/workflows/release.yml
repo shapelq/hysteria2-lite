@@ -77,7 +77,7 @@ jobs:
       - name: Build ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          bash build_linux.sh "${{ matrix.arch }}"
+          bash scripts/build_linux.sh "${{ matrix.arch }}"
           ls -lh "out/${{ matrix.arch }}/${{ matrix.binary }}"
           file "out/${{ matrix.arch }}/${{ matrix.binary }}"
 
@@ -133,14 +133,14 @@ jobs:
             -e "s/^sha_aarch64=.*/sha_aarch64=${sha_aarch64}/" \
             -e "s/^sha_x86_64=.*/sha_x86_64=${sha_x86_64}/" \
             -e "s/^sha_mipsel=.*/sha_mipsel=${sha_mipsel}/" \
-            install.sh > dist/install.sh
+            scripts/install.sh > dist/install.sh
 
           sed \
             -e "s/^sha_armv7=.*/sha_armv7=${sha_armv7}/" \
             -e "s/^sha_aarch64=.*/sha_aarch64=${sha_aarch64}/" \
             -e "s/^sha_x86_64=.*/sha_x86_64=${sha_x86_64}/" \
             -e "s/^sha_mipsel=.*/sha_mipsel=${sha_mipsel}/" \
-            uninstall.sh > dist/uninstall.sh
+            scripts/uninstall.sh > dist/uninstall.sh
 
           chmod 755 dist/install.sh dist/uninstall.sh
 

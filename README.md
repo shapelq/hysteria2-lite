@@ -92,10 +92,10 @@ Firewall rules, policy routing, DNS split-routing, and service supervision (`pro
 Requires Zig `0.15.2`, Perl, Make, and Python 3:
 
 ```bash
-bash build_linux.sh armv7    # dynamic libcrypto.so.1.1 (Cortex-A7)
-bash build_linux.sh aarch64  # static musl + OpenSSL 3.5.10
-bash build_linux.sh x86_64   # static musl + OpenSSL 3.5.10
-bash build_linux.sh mipsel   # static musl + OpenSSL 3.5.10 (mips32r2 soft-float)
+bash scripts/build_linux.sh armv7    # dynamic libcrypto.so.1.1 (Cortex-A7)
+bash scripts/build_linux.sh aarch64  # static musl + OpenSSL 3.5.10
+bash scripts/build_linux.sh x86_64   # static musl + OpenSSL 3.5.10
+bash scripts/build_linux.sh mipsel   # static musl + OpenSSL 3.5.10 (mips32r2 soft-float)
 ```
 
 Releases are built and published automatically by [.github/workflows/release.yml](.github/workflows/release.yml) on `v*` tags.
@@ -106,12 +106,12 @@ Requires Git for Windows (Bash + Perl), PowerShell 7, Zig `0.15.2`, and `uv` in 
 
 ```bash
 # Git Bash
-bash prepare.sh
+bash scripts/prepare.sh
 ```
 
 ```powershell
 # PowerShell 7
-./build.ps1 -RebuildDeps
+./scripts/build.ps1 -RebuildDeps
 ```
 
 Deploy only `out/h2-lite`. **Never deploy placeholder stubs in `out/link-stub/`.**
@@ -131,17 +131,19 @@ zig cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_h
 
 ```text
 ├── src/                  # Core C client (config, HTTP/3 auth, H2 framing, epoll loop)
+├── scripts/              # Build, cross-compile, ELF verifier & installer scripts
 ├── build_shims/          # musl 1.1 time64 compat, OpenSSL 1.1.1q symbol list, smoke test
 ├── tests/                # Protocol & installer tests
 ├── examples/             # Sanitized YAML config template
 ├── docs/                 # Benchmark chart (SVG)
-├── build_linux.sh        # Multi-arch Linux cross-build script
-├── prepare.sh            # Pinned upstream fetcher & ARM header generator
-├── build_deps.ps1 / build.ps1  # Windows ARMv7 build scripts
-├── check_elf.py          # Automated ELF / ABI / time64 / symbol verifier
-├── install.sh / uninstall.sh   # Multi-arch installer templates
 └── .github/workflows/    # CI tests & automated multi-arch release
 ```
+
+## FAQ
+
+- **Why pure C instead of Go?** Go's runtime, goroutines, and GC easily consume 12–20 MiB RSS on 128–256 MiB routers without swap. `hysteria2-lite` runs in ~2–3 MiB RSS with 1 thread and zero GC pauses.
+- **Does it work on MT7621 / `mipsel` routers (K2P, CR660x, RM2100, Newifi D2)?** Yes — download `h2-lite-linux-mipsel-musl-static` (fully static soft-float `mips32r2`), or run `install.sh` to auto-detect.
+- **Does it work on OpenWrt 23.05 / 24.10?** `aarch64`, `x86_64`, and `mipsel` are fully static with OpenSSL 3.5.10 bundled and work across OpenWrt 21.02–24.10+. `armv7` currently links against `libcrypto.so.1.1` (OpenWrt 21.02 / 22.03).
 
 ## Notes & License
 
