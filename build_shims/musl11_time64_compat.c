@@ -4,6 +4,8 @@
  * Uses exact 32-bit/64-bit conversions; never aliases mismatched struct layouts.
  * Only compiled into executables targeting musl 1.1.24 routers.
  */
+#if defined(__arm__) && !defined(__aarch64__)
+
 #define _GNU_SOURCE
 #include <errno.h>
 #include <stddef.h>
@@ -136,3 +138,5 @@ int __recvmmsg_time64(int fd, struct mmsghdr *msgvec, unsigned int vlen, int fla
     }
     return r;
 }
+
+#endif /* defined(__arm__) && !defined(__aarch64__) */

@@ -1,0 +1,231 @@
+name: Multi-arch Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ZIG_VERSION: '0.15.2'
+  ZIG_SHA256: '02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239'
+  PICOQUIC_REV: '36e655397dc12fa4b7e6b00a3f7bf1f3cefd032c'
+  PICOTLS_REV: '599baf2fed416f9d2acad15eb99b5489c96492ce'
+  OPENSSL11_REV: '29708a562a1887a91de0fa6ca668c71871accde9'
+  OPENSSL3_REV: '938b2b47eb2a7c2d12fd0f23aa14b560249883ca'
+
+jobs:
+  test:
+    name: Protocol & installer tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cc -std=gnu11 -Wall -Wextra -Isrc tests/test_proto.c src/h2_proto.c src/h2_http3.c -o /tmp/test_proto
+      - run: /tmp/test_proto
+      - run: sh tests/install.sh
+
+  build:
+    name: Build (${{ matrix.arch }})
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: armv7
+            binary: h2-lite-linux-armv7-musleabihf
+            cache_ossl: false
+          - arch: aarch64
+            binary: h2-lite-linux-aarch64-musl-static
+            cache_ossl: true
+          - arch: x86_64
+            binary: h2-lite-linux-x86_64-musl-static
+            cache_ossl: true
+          - arch: mipsel
+            binary: h2-lite-linux-mipsel-musl-static
+            cache_ossl: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Zig ${{ env.ZIG_VERSION }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/zig"
+          curl -fsSL "https://ziglang.org/download/${ZIG_VERSION}/zig-x86_64-linux-${ZIG_VERSION}.tar.xz" -o /tmp/zig.tar.xz
+          echo "${ZIG_SHA256}  /tmp/zig.tar.xz" | sha256sum -c -
+          tar -xf /tmp/zig.tar.xz -C "$HOME/.local/zig" --strip-components=1
+          rm -f /tmp/zig.tar.xz
+          echo "$HOME/.local/zig" >> "$GITHUB_PATH"
+          "$HOME/.local/zig/zig" version
+
+      - name: Cache third-party sources
+        uses: actions/cache@v4
+        with:
+          path: third_party
+          key: third-party-${{ env.PICOQUIC_REV }}-${{ env.PICOTLS_REV }}-${{ env.OPENSSL11_REV }}-${{ env.OPENSSL3_REV }}
+
+      - name: Cache static OpenSSL 3.5.10 (${{ matrix.arch }})
+        if: matrix.cache_ossl
+        uses: actions/cache@v4
+        with:
+          path: out/${{ matrix.arch }}/openssl-build
+          key: openssl3-${{ matrix.arch }}-zig-${{ env.ZIG_VERSION }}-${{ env.OPENSSL3_REV }}-v1
+
+      - name: Build ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          bash build_linux.sh "${{ matrix.arch }}"
+          ls -lh "out/${{ matrix.arch }}/${{ matrix.binary }}"
+          file "out/${{ matrix.arch }}/${{ matrix.binary }}"
+
+      - name: Smoke test x86_64 binary
+        if: matrix.arch == 'x86_64'
+        run: |
+          set -euo pipefail
+          "./out/x86_64/${{ matrix.binary }}" -h
+
+      - name: Upload artifact (${{ matrix.arch }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: h2-lite-${{ matrix.arch }}
+          path: out/${{ matrix.arch }}/${{ matrix.binary }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built binaries
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-raw
+          merge-multiple: true
+
+      - name: Assemble release assets and checksums
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp dist-raw/h2-lite-linux-armv7-musleabihf dist/
+          cp dist-raw/h2-lite-linux-aarch64-musl-static dist/
+          cp dist-raw/h2-lite-linux-x86_64-musl-static dist/
+          cp dist-raw/h2-lite-linux-mipsel-musl-static dist/
+          chmod 755 dist/h2-lite-*
+
+          sha_armv7=$(sha256sum dist/h2-lite-linux-armv7-musleabihf | cut -d' ' -f1)
+          sha_aarch64=$(sha256sum dist/h2-lite-linux-aarch64-musl-static | cut -d' ' -f1)
+          sha_x86_64=$(sha256sum dist/h2-lite-linux-x86_64-musl-static | cut -d' ' -f1)
+          sha_mipsel=$(sha256sum dist/h2-lite-linux-mipsel-musl-static | cut -d' ' -f1)
+
+          sed \
+            -e "s/^version=.*/version=${TAG}/" \
+            -e "s/^sha_armv7=.*/sha_armv7=${sha_armv7}/" \
+            -e "s/^sha_aarch64=.*/sha_aarch64=${sha_aarch64}/" \
+            -e "s/^sha_x86_64=.*/sha_x86_64=${sha_x86_64}/" \
+            -e "s/^sha_mipsel=.*/sha_mipsel=${sha_mipsel}/" \
+            install.sh > dist/install.sh
+
+          sed \
+            -e "s/^sha_armv7=.*/sha_armv7=${sha_armv7}/" \
+            -e "s/^sha_aarch64=.*/sha_aarch64=${sha_aarch64}/" \
+            -e "s/^sha_x86_64=.*/sha_x86_64=${sha_x86_64}/" \
+            -e "s/^sha_mipsel=.*/sha_mipsel=${sha_mipsel}/" \
+            uninstall.sh > dist/uninstall.sh
+
+          chmod 755 dist/install.sh dist/uninstall.sh
+
+          cat > dist/NOTICES.txt <<'EOF'
+          hysteria2-lite
+          MIT License - Copyright (c) 2026 shapelq
+          See LICENSE in the repository for full text.
+
+          picoquic (https://github.com/private-octopus/picoquic)
+          MIT License - Copyright (c) 2017 Private Octopus
+          Pinned commit: 36e655397dc12fa4b7e6b00a3f7bf1f3cefd032c
+
+          picotls (https://github.com/h2o/picotls)
+          MIT License - Copyright (c) 2016 DeNA Co., Ltd., Kazuho Oku; Fastly; Christian Huitema
+          Pinned commit: 599baf2fed416f9d2acad15eb99b5489c96492ce
+
+          OpenSSL (https://github.com/openssl/openssl)
+          - armv7 dynamic build links system libcrypto.so.1.1 (headers from OpenSSL 1.1.1q, Apache License 2.0,
+            pinned commit: 29708a562a1887a91de0fa6ca668c71871accde9).
+          - aarch64, x86_64, and mipsel static builds statically link OpenSSL 3.5.10 libcrypto.a
+            (Apache License 2.0, pinned commit: 938b2b47eb2a7c2d12fd0f23aa14b560249883ca).
+          EOF
+
+          (
+            cd dist
+            sha256sum \
+              h2-lite-linux-armv7-musleabihf \
+              h2-lite-linux-aarch64-musl-static \
+              h2-lite-linux-x86_64-musl-static \
+              h2-lite-linux-mipsel-musl-static \
+              install.sh \
+              uninstall.sh \
+              NOTICES.txt > SHA256SUMS.txt
+          )
+
+          echo "=== Release assets ==="
+          ls -lh dist/
+          echo "=== SHA256SUMS.txt ==="
+          cat dist/SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/release_notes.md <<EOF
+          ## Multi-architecture release (${TAG})
+
+          Lightweight single-threaded Hysteria 2 client in C using epoll and picoquic. Supports SOCKS5 TCP, fixed TCP/UDP forwarding, TCP REDIRECT and UDP TPROXY.
+
+          ### Downloads
+
+          | Binary | Target | Linking | Notes |
+          | --- | --- | --- | --- |
+          | \`h2-lite-linux-armv7-musleabihf\` | ARMv7 Cortex-A7 (little-endian, hard-float) | Dynamic (\`/lib/ld-musl-armhf.so.1\`, \`libcrypto.so.1.1\`) | Compact build matching v2.1.0 for OpenWrt 21.02/22.03/Nwrt |
+          | \`h2-lite-linux-aarch64-musl-static\` | ARM64 / AArch64 | Fully static (musl + OpenSSL 3.5.10) | Self-contained, works across OpenWrt 21.02–24.10+ & standard Linux |
+          | \`h2-lite-linux-x86_64-musl-static\` | x86_64 / AMD64 | Fully static (musl + OpenSSL 3.5.10) | Self-contained, soft-PC / VM / server Linux |
+          | \`h2-lite-linux-mipsel-musl-static\` | MIPS32r2 little-endian soft-float (O32) | Fully static (musl + OpenSSL 3.5.10) | Self-contained for MT7621 OpenWrt routers (K2P, CR660x, RM2100, Newifi D2, etc.) |
+
+          ### Verify & Install
+
+          \`\`\`sh
+          # Verify downloaded files
+          sha256sum -c SHA256SUMS.txt
+
+          # Auto-detect architecture, verify pinned SHA-256, test -h, and install /usr/bin/h2-lite
+          (f=\$(mktemp) || exit 1; trap 'rm -f "\$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "\$f" https://github.com/shapelq/hysteria2-lite/releases/download/${TAG}/install.sh && sh "\$f")
+
+          # Uninstall (stop h2-lite first; removes only matching binary, preserves config)
+          (f=\$(mktemp) || exit 1; trap 'rm -f "\$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "\$f" https://github.com/shapelq/hysteria2-lite/releases/download/${TAG}/uninstall.sh && sh "\$f")
+          \`\`\`
+
+          ### Verification
+
+          All four targets were cross-compiled with Zig ${ZIG_VERSION} in GitHub Actions, verified by \`check_elf.py\` (ELF class, endianness, machine, O32 ABI on mipsel, \`RPATH=[]\`, \`BAD_TIME64=[]\`), and tested with protocol and installer test suites. The \`x86_64\` static binary was smoke-tested with \`-h\` on Ubuntu CI. Always test on your target hardware before production use.
+
+          MIT license. See \`NOTICES.txt\` for third-party attribution (including OpenSSL 3.5.10 Apache-2.0 for static builds).
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file /tmp/release_notes.md
+          else
+            gh release create "$TAG" dist/* \
+              --title "hysteria2-lite ${TAG} | Multi-arch (armv7 / aarch64 / x86_64 / mipsel)" \
+              --notes-file /tmp/release_notes.md
+          fi

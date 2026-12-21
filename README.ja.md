@@ -4,18 +4,18 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-メモリの少ない ARMv7 Linux ルーター向けに C で実装した Hysteria 2 クライアントです。単一スレッドの epoll と picoquic で接続を多重化します。SOCKS5 TCP、固定 TCP/UDP 転送、TCP REDIRECT、UDP TPROXY に対応します。経路制御、DNS、ファイアウォール、プロセス管理はホスト側で設定します。
+メモリの少ない Linux ルーター（`armv7`、`aarch64`、`x86_64`、`mipsel`）向けに C で実装した Hysteria 2 クライアントです。単一スレッドの epoll と picoquic で接続を多重化します。SOCKS5 TCP、固定 TCP/UDP 転送、TCP REDIRECT、UDP TPROXY に対応します。経路制御、DNS、ファイアウォール、プロセス管理はホスト側で設定します。
 
-## [v2.1.0 のインストールと削除](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.1.0)
+## [v2.2.0 のインストールと削除](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0)
 
-musl ハードフロート、libcrypto.so.1.1、curl、BusyBox を備えた ARMv7 Linux で、必要なコマンドを root で実行します。SHA-256 と `-h` の動作を確認し、`/usr/bin/h2-lite` だけを設置します。サービスと経路は手動設定です。削除前に停止してください。設定は残り、ハッシュが一致する実行ファイルだけを削除します。
+`armv7`（`libcrypto.so.1.1` 動的リンク版）、および `aarch64` / `x86_64` / `mipsel`（MT7621 などのソフトフロート小エンディアン対応、musl + OpenSSL 3.5.10 完全静的リンク版）を自動ビルドして配布しています。curl と BusyBox がある環境で root 実行すると、アーキテクチャを自動検出し、SHA-256 と `-h` を検証したうえで `/usr/bin/h2-lite` のみを設置します。
 
 ```sh
 # インストール
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/install.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/install.sh && sh "$f")
 
 # 削除
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/uninstall.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/uninstall.sh && sh "$f")
 ```
 
 ## 実機での測定結果
@@ -42,7 +42,7 @@ bash prepare.sh
 ./build.ps1 -RebuildDeps
 ```
 
-転送するのは `out/h2-lite` のみです。**`out/link-stub` の仮ライブラリは配備禁止です。** 対象は Cortex-A7、musl 1.1.x のハードフロート ABI、`libcrypto.so.1.1` です。旧版 OpenSSL 1.1.1q のヘッダーを使用します。ELF 検査後も実機で動作をご確認ください。OpenSSL 3 と他の CPU は未検証です。
+転送するのは `out/h2-lite` のみです。**`out/link-stub` の仮ライブラリは配備禁止です。** Linux 上では `bash build_linux.sh <armv7|aarch64|x86_64|mipsel>` で各アーキテクチャをクロスビルドできます。リリースは [release.yml](.github/workflows/release.yml) で `v*` タグ時に自動公開されます。
 
 ## プロトコルテスト
 

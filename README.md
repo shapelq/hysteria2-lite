@@ -4,18 +4,25 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-A Hysteria 2 client in C for memory-constrained ARMv7 Linux routers. A single-threaded epoll loop multiplexes connections over picoquic. The client supports SOCKS5 TCP, fixed TCP/UDP forwarding, TCP REDIRECT and UDP TPROXY. The host manages firewall rules, routing, DNS and service supervision.
+A Hysteria 2 client in C for memory-constrained Linux routers (`armv7`, `aarch64`, `x86_64`, `mipsel`). A single-threaded epoll loop multiplexes connections over picoquic. The client supports SOCKS5 TCP, fixed TCP/UDP forwarding, TCP REDIRECT and UDP TPROXY. The host manages firewall rules, routing, DNS and service supervision.
 
-## [Install or remove v2.1.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.1.0)
+## [Install or remove v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0)
 
-Run as root on ARMv7 Linux with the musl hard-float loader, libcrypto.so.1.1, curl and BusyBox. Choose one command. The installer verifies SHA-256 and runs `-h` before installing `/usr/bin/h2-lite`. It leaves configuration, services and routing to you. Stop the client before uninstalling. Only the matching binary is removed.
+Automated multi-architecture releases cover:
+
+- **ARMv7 (`armv7l`)** — compact dynamic build matching v2.1.0 (`/lib/ld-musl-armhf.so.1` + `libcrypto.so.1.1`) for OpenWrt 21.02/22.03/Nwrt.
+- **ARM64 (`aarch64`)** — self-contained static musl + OpenSSL 3.5.10 binary.
+- **x86_64 (`amd64`)** — self-contained static musl + OpenSSL 3.5.10 binary.
+- **MIPS32r2 LE soft-float (`mipsel`)** — self-contained static musl + OpenSSL 3.5.10 binary for MT7621 OpenWrt routers (K2P, CR660x, RM2100, Newifi D2, etc.).
+
+Run as root with curl and BusyBox. The installer detects the architecture, verifies the pinned SHA-256 digest and runs `-h` before installing `/usr/bin/h2-lite`. It leaves configuration, services and routing to you. Stop the client before uninstalling. Only a matching release binary is removed.
 
 ```sh
 # Install
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/install.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/install.sh && sh "$f")
 
 # Uninstall
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/uninstall.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/uninstall.sh && sh "$f")
 ```
 
 ## Local benchmarks
@@ -42,7 +49,16 @@ bash prepare.sh
 ./build.ps1 -RebuildDeps
 ```
 
-Copy only `out/h2-lite`. **Never deploy the placeholder library in `out/link-stub`.** The build targets Cortex-A7, hard-float musl 1.1.x and `libcrypto.so.1.1` using legacy OpenSSL 1.1.1q headers. Check firmware support and ABI compatibility. ELF and symbol checks cannot verify device behavior. OpenSSL 3 and other architectures are untested.
+Copy only `out/h2-lite`. **Never deploy the placeholder library in `out/link-stub`.** On Linux with Zig 0.15.2, Perl, Make and Python 3, you can cross-compile any supported target with:
+
+```bash
+bash build_linux.sh armv7    # dynamic libcrypto.so.1.1 (Cortex-A7)
+bash build_linux.sh aarch64  # static musl + OpenSSL 3.5.10
+bash build_linux.sh x86_64   # static musl + OpenSSL 3.5.10
+bash build_linux.sh mipsel   # static musl + OpenSSL 3.5.10 (mips32r2 soft-float)
+```
+
+Releases are built and published automatically by [release.yml](.github/workflows/release.yml) on `v*` tags. Check firmware support and ABI compatibility. ELF and symbol checks cannot verify device behavior.
 
 ## Protocol tests
 

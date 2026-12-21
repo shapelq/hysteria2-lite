@@ -4,20 +4,27 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [Español](README.es.md)
 
-面向低内存 ARMv7 Linux 路由器的 Hysteria 2 客户端。使用 C、单线程 epoll 和 picoquic 实现连接复用，支持 SOCKS5 TCP、固定 TCP/UDP 转发、TCP REDIRECT 及 UDP TPROXY。
+面向低内存 Linux 路由器（`armv7`、`aarch64`、`x86_64`、`mipsel`）的 Hysteria 2 客户端。使用 C、单线程 epoll 和 picoquic 实现连接复用，支持 SOCKS5 TCP、固定 TCP/UDP 转发、TCP REDIRECT 及 UDP TPROXY。
 
 这是独立的客户端源码。拨号、防火墙、策略路由、DNS 分流和进程管理由使用者的系统负责。构建脚本不会连接路由器或写入系统配置。
 
-## [一键安装与卸载 v2.1.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.1.0)
+## [一键安装与卸载 v2.2.0](https://github.com/shapelq/hysteria2-lite/releases/tag/v2.2.0)
 
-适用于具备 musl 硬浮点加载器、libcrypto.so.1.1、curl 和 BusyBox 的 ARMv7 Linux 设备。以 root 身份按需执行其中一条。安装前校验 SHA-256 并试运行 `-h`，仅安装 `/usr/bin/h2-lite`。配置、服务和路由需自行设置。卸载前请先停止客户端，脚本只移除摘要匹配的程序，保留配置。
+自动构建并发布以下四种架构：
+
+- **ARMv7 (`armv7l`)**：精简动态链接版（`/lib/ld-musl-armhf.so.1` + `libcrypto.so.1.1`），延续 v2.1.0，兼容 OpenWrt 21.02/22.03/Nwrt。
+- **ARM64 (`aarch64`)**：完全静态链接（musl + OpenSSL 3.5.10），不依赖系统 OpenSSL 版本。
+- **x86_64 (`amd64`)**：完全静态链接（musl + OpenSSL 3.5.10），适用于软路由 / 虚拟机 / 服务器。
+- **MIPS32r2 小端软浮点 (`mipsel`)**：完全静态链接（musl + OpenSSL 3.5.10），适用于 MT7621 路由（如 K2P、CR660x、RM2100、Newifi D2 等）。
+
+以 root 身份且系统备有 curl 与 BusyBox 时按需执行其中一条。脚本会自动识别架构、校验 SHA-256 并试运行 `-h`，仅安装 `/usr/bin/h2-lite`。配置、服务和路由需自行设置。卸载前请先停止客户端，脚本只移除摘要匹配的程序，保留配置。
 
 ```sh
 # 安装
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/install.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/install.sh && sh "$f")
 
 # 卸载
-(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.1.0/uninstall.sh && sh "$f")
+(f=$(mktemp) || exit 1; trap 'rm -f "$f"' EXIT; curl -fsSL --proto '=https' --proto-redir '=https' -o "$f" https://github.com/shapelq/hysteria2-lite/releases/download/v2.2.0/uninstall.sh && sh "$f")
 ```
 
 ## 本地实测
@@ -46,6 +53,17 @@ bash prepare.sh
 
 输出为 `out/h2-lite`。脚本会交叉链接测试程序并检查 ELF、动态依赖、RPATH 和 time64 符号。交叉链接不代表已在目标硬件运行。仅复制客户端，**禁止部署 out/link-stub 中的占位库**。
 
+在装有 Zig 0.15.2、Perl、Make 与 Python 3 的 Linux 环境中，可直接交叉编译任意目标架构：
+
+```bash
+bash build_linux.sh armv7    # 动态链接 libcrypto.so.1.1（Cortex-A7）
+bash build_linux.sh aarch64  # 静态链接 musl + OpenSSL 3.5.10
+bash build_linux.sh x86_64   # 静态链接 musl + OpenSSL 3.5.10
+bash build_linux.sh mipsel   # 静态链接 musl + OpenSSL 3.5.10（mips32r2 软浮点）
+```
+
+推送 `v*` 标签后由 [release.yml](.github/workflows/release.yml) 自动构建并发布。
+
 ## 本地测试
 
 无需下载网络库或连接服务器。使用 PowerShell 和 Zig：
@@ -73,8 +91,8 @@ chmod 600 config.yaml
 ## 兼容范围与依赖
 
 - [picoquic](https://github.com/private-octopus/picoquic)、[picotls](https://github.com/h2o/picotls)、[OpenSSL](https://github.com/openssl/openssl) 的版本固定在 [prepare.sh](prepare.sh)，源码和许可证从各自上游获取。
-- 当前构建针对旧版 OpenSSL 1.1.1q 头文件和特定符号清单。请确认目标固件维护状态和 ABI。没有验证 OpenSSL 3、其他 CPU 架构或其他固件。
-- [兼容层](build_shims/musl11_time64_compat.c) 供旧 musl 使用。修改依赖或目标 ABI 后请重新构建并在目标设备验证证书、连接和转发。
+- `armv7` 动态构建使用 OpenSSL 1.1.1q 头文件和特定符号清单；`aarch64`、`x86_64`、`mipsel` 静态构建内置最小化 OpenSSL 3.5.10 `libcrypto.a`，可同时运行在 OpenWrt 21.02–24.10+ 及常见 Linux 发行版上。
+- [兼容层](build_shims/musl11_time64_compat.c) 仅用于 `armv7` 动态链接旧 musl。修改依赖或目标 ABI 后请重新构建并在目标设备验证证书、连接和转发。
 - 提交问题时请移除令牌、真实地址、证书指纹及本机路径，避免上传配置文件和原始日志。
 
 ## AI 辅助与许可
