@@ -57,7 +57,7 @@ case "$ARCH" in
         CPU_FLAGS=("-mcpu=mips32r2+soft_float")
         LINK_MODE="static"
         OSSL_TARGET="linux-generic32"
-        OSSL_EXTRA=("no-asm")
+        OSSL_EXTRA=("no-asm" "-DBROKEN_CLANG_ATOMICS")
         BIN_NAME="h2-lite-linux-mipsel-musl-static"
         ;;
     *)
