@@ -53,7 +53,7 @@ case "$ARCH" in
         BIN_NAME="h2-lite-linux-x86_64-musl-static"
         ;;
     mipsel)
-        ZIG_TARGET="mipsel-linux-musl"
+        ZIG_TARGET="mipsel-linux-musleabi"
         CPU_FLAGS=("-mcpu=mips32r2+soft_float")
         LINK_MODE="static"
         OSSL_TARGET="linux-generic32"
@@ -69,6 +69,11 @@ esac
 command -v zig >/dev/null 2>&1 || { echo "zig not found in PATH" >&2; exit 1; }
 command -v perl >/dev/null 2>&1 || { echo "perl not found in PATH" >&2; exit 1; }
 echo "=== Building h2-lite for $ARCH ($ZIG_TARGET ${CPU_FLAGS[*]:-}, $LINK_MODE) with Zig $(zig version) ==="
+echo '#include <assert.h>' | zig cc -target "$ZIG_TARGET" "${CPU_FLAGS[@]}" -E -x c - >/dev/null || {
+    echo "C headers unavailable for $ZIG_TARGET ${CPU_FLAGS[*]:-}" >&2
+    zig targets | grep -i mips >&2 || true
+    exit 1
+}
 
 mkdir -p "$THIRD_PARTY" "$OBJ_ROOT" "$LIB_DIR"
 
@@ -154,7 +159,6 @@ EOF
                 no-ts no-whirlpool no-weak-ssl-ciphers \
                 no-ssl3 no-tls1 no-tls1_1 no-quic \
                 no-ui-console no-autoload-config no-module no-pinshared \
-                -D_GNU_SOURCE \
                 "${OSSL_EXTRA[@]}"
             make -j"$JOBS" build_generated
             make -j"$JOBS" libcrypto.a
